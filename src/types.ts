@@ -27,6 +27,8 @@ export interface BookJson {
   edition: string;
   paragraphs: BookParagraph[];
   toc: TocEntry[];
+  /** 关联注释清单：来源与各章直接引用的注号（可选，纯本地书可为空） */
+  annotations?: import('./annotations/types').BookAnnotations;
 }
 
 /** 阅读位置 / 书签锚点 */

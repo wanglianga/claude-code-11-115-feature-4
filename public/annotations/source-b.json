@@ -1,0 +1,129 @@
+{
+  "catalog": {
+    "sourceId": "local-notes-demo",
+    "version": "2026-11-b",
+    "bookEdition": "v1",
+    "entries": [
+      {
+        "noteId": "n1",
+        "sha256": "334e0eeaafc7bc03482bcca9d8d5e9380ce75f39f60137a963406518704139ee",
+        "byteLength": 100,
+        "refs": [
+          "n2"
+        ],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n2",
+        "sha256": "90a2573e9588c158ae0ce6a9253e7687cf777f1c027e450d82f815765fdcc428",
+        "byteLength": 100,
+        "refs": [
+          "n3"
+        ],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n3",
+        "sha256": "fc0a756eeabcdfacbc373b2a16fbd1bc99f957d32bbfd07e21464e475bdb1f3f",
+        "byteLength": 100,
+        "refs": [
+          "n4"
+        ],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n4",
+        "sha256": "4201d97dddc72fc28b4afac9aceac0651d3e2fa349b9dd53be2787bfb0cc8bf0",
+        "byteLength": 100,
+        "refs": [
+          "n1"
+        ],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n5",
+        "sha256": "f758fe1e2a4e4fd51d081822a20003fc878d8be7aa373e4b21c5b1ecf8721eb5",
+        "byteLength": 100,
+        "refs": [],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n6",
+        "sha256": "c95cc13992e7f80f561bbf9d1695efbe0c4570e2f0b56e6941d15bdb7935947c",
+        "byteLength": 100,
+        "refs": [],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n7",
+        "sha256": "a7bdb215bf7137be216def8e2e609f7e81cb7c396cc0b7b59a69722afbd28220",
+        "byteLength": 100,
+        "refs": [],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n8",
+        "sha256": "9db8bf7ca7bc0af9b1f9300cb7da0cd634886fd18f3094dd1eb865147f524b69",
+        "byteLength": 100,
+        "refs": [],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n9",
+        "sha256": "6d63bc23019c599bd625b47d01582c77ed6a563e322ea20f2a3f35f26349f7ce",
+        "byteLength": 100,
+        "refs": [],
+        "packageId": "pkg-a"
+      },
+      {
+        "noteId": "n10",
+        "sha256": "2583f002e031530be679102083274b278079dd1a52f0337940e7ff5c82ffe1a3",
+        "byteLength": 100,
+        "refs": [],
+        "packageId": "pkg-a"
+      }
+    ]
+  },
+  "contents": [
+    {
+      "sha256": "334e0eeaafc7bc03482bcca9d8d5e9380ce75f39f60137a963406518704139ee",
+      "text": "注一：正文从段 4 起引。参见[[n2]]。...................................................."
+    },
+    {
+      "sha256": "90a2573e9588c158ae0ce6a9253e7687cf777f1c027e450d82f815765fdcc428",
+      "text": "注二：沿注一追读。进一步见[[n3]]。...................................................."
+    },
+    {
+      "sha256": "fc0a756eeabcdfacbc373b2a16fbd1bc99f957d32bbfd07e21464e475bdb1f3f",
+      "text": "注三：临近源头。再读[[n4]]。............................................................."
+    },
+    {
+      "sha256": "4201d97dddc72fc28b4afac9aceac0651d3e2fa349b9dd53be2787bfb0cc8bf0",
+      "text": "注四：此处回头[[n1]]，是环；不是缺失。.............................................."
+    },
+    {
+      "sha256": "f758fe1e2a4e4fd51d081822a20003fc878d8be7aa373e4b21c5b1ecf8721eb5",
+      "text": "注五：岔路，正文已终。..................................................................."
+    },
+    {
+      "sha256": "c95cc13992e7f80f561bbf9d1695efbe0c4570e2f0b56e6941d15bdb7935947c",
+      "text": "注六：包内但本闭包用不到。............................................................."
+    },
+    {
+      "sha256": "a7bdb215bf7137be216def8e2e609f7e81cb7c396cc0b7b59a69722afbd28220",
+      "text": "注七：包内但本闭包用不到。............................................................."
+    },
+    {
+      "sha256": "9db8bf7ca7bc0af9b1f9300cb7da0cd634886fd18f3094dd1eb865147f524b69",
+      "text": "注八：包内但本闭包用不到。............................................................."
+    },
+    {
+      "sha256": "6d63bc23019c599bd625b47d01582c77ed6a563e322ea20f2a3f35f26349f7ce",
+      "text": "注九：包内但本闭包用不到。............................................................."
+    },
+    {
+      "sha256": "2583f002e031530be679102083274b278079dd1a52f0337940e7ff5c82ffe1a3",
+      "text": "注十：包内但本闭包用不到。............................................................."
+    }
+  ]
+}

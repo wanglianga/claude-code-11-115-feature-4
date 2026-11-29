@@ -7,9 +7,15 @@
  */
 
 import type { BookJson, Bookmark, Position, ReaderSettings } from '../types';
+import type {
+  AnnotationConfig,
+  ReadyChapterRecord,
+  RefCountRecord,
+  StoredNote,
+} from '../annotations/types';
 
 const DB_NAME = 'ebook-reader';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const DEFAULT_SETTINGS: ReaderSettings = {
   id: 'global',
@@ -38,6 +44,19 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains('settings')) {
         db.createObjectStore('settings', { keyPath: 'id' });
+      }
+      // 关联注释离线阅读：缓存内容 / 就绪章节 / 引用计数 / 配置
+      if (!db.objectStoreNames.contains('noteCache')) {
+        db.createObjectStore('noteCache', { keyPath: 'sha256' });
+      }
+      if (!db.objectStoreNames.contains('readyChapters')) {
+        db.createObjectStore('readyChapters', { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains('refCounts')) {
+        db.createObjectStore('refCounts', { keyPath: 'sha256' });
+      }
+      if (!db.objectStoreNames.contains('annotationConfig')) {
+        db.createObjectStore('annotationConfig', { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -95,6 +114,190 @@ export async function deleteBookmark(id: string): Promise<void> {
 export async function listBookmarks(bookId: string): Promise<Bookmark[]> {
   const all = (await tx('bookmarks', 'readonly', (s) => s.getAll())) as Bookmark[];
   return all.filter((b) => b.bookId === bookId).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+// ---------------------------------------------------------------- 注释离线缓存
+
+/**
+ * 原子登记一个就绪章节：在同一事务里写入章节清单与引用计数，
+ * 全部写入成功才返回；任何一步失败整批回滚（不出现“章节在但计数不对”）。
+ */
+export async function commitReadyChapter(record: ReadyChapterRecord, shas: string[]): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction(['readyChapters', 'refCounts'], 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error ?? new Error('登记就绪章节失败'));
+    t.onabort = () => reject(t.error ?? new Error('登记就绪章节被中止'));
+    t.objectStore('readyChapters').put(record);
+    const refs = t.objectStore('refCounts');
+    for (const sha of shas) {
+      const get = refs.get(sha);
+      get.onsuccess = () => {
+        const prev = get.result as RefCountRecord | undefined;
+        refs.put({ sha256: sha, count: (prev?.count ?? 0) + 1 });
+      };
+    }
+  });
+}
+
+/** 原子删除一个就绪章节并递减引用计数，返回不再被引用的摘要（可清理） */
+export async function removeReadyChapter(key: string): Promise<{ freedShas: string[]; chapter: ReadyChapterRecord | null }> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(['readyChapters', 'refCounts'], 'readwrite');
+    const chapters = t.objectStore('readyChapters');
+    const refs = t.objectStore('refCounts');
+    let chapter: ReadyChapterRecord | null = null;
+    let freed: string[] = [];
+    t.oncomplete = () => resolve({ freedShas: freed, chapter });
+    t.onerror = () => reject(t.error ?? new Error('移除就绪章节失败'));
+    t.onabort = () => reject(t.error ?? new Error('移除就绪章节被中止'));
+    const get = chapters.get(key);
+    get.onsuccess = () => {
+      chapter = (get.result as ReadyChapterRecord | undefined) ?? null;
+      chapters.delete(key);
+      const shas = chapter?.shas ?? [];
+      let left = shas.length;
+      if (left === 0) return;
+      freed = [];
+      for (const sha of shas) {
+        const rg = refs.get(sha);
+        rg.onsuccess = () => {
+          const prev = rg.result as RefCountRecord | undefined;
+          const next = Math.max(0, (prev?.count ?? 1) - 1);
+          if (next === 0) {
+            refs.delete(sha);
+            freed.push(sha);
+          } else {
+            refs.put({ sha256: sha, count: next });
+          }
+          if (--left === 0) {
+            // 事务在 oncomplete 时提交
+          }
+        };
+      }
+    };
+  });
+}
+
+/**
+ * 原子换版登记：删除同 key 旧记录、递减旧引用、写入新记录、递增新引用，
+ * 全在同一事务内完成（来源换版“另开准备”用，不混装新旧摘要）。
+ */
+export async function replaceReadyChapter(
+  record: ReadyChapterRecord,
+  shas: string[],
+): Promise<{ droppedShas: string[] }> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(['readyChapters', 'refCounts'], 'readwrite');
+    const chapters = t.objectStore('readyChapters');
+    const refs = t.objectStore('refCounts');
+    const dropped = new Set<string>();
+    const newShaSet = new Set(shas);
+    t.oncomplete = () => resolve({ droppedShas: [...dropped].filter((s) => !newShaSet.has(s)) });
+    t.onerror = () => reject(t.error ?? new Error('换版登记失败'));
+    t.onabort = () => reject(t.error ?? new Error('换版登记被中止'));
+
+    const dec = (sha: string) => {
+      const rg = refs.get(sha);
+      rg.onsuccess = () => {
+        const prev = rg.result as RefCountRecord | undefined;
+        const next = Math.max(0, (prev?.count ?? 1) - 1);
+        if (next === 0) {
+          refs.delete(sha);
+          dropped.add(sha);
+        } else {
+          refs.put({ sha256: sha, count: next });
+        }
+      };
+    };
+    const inc = (sha: string) => {
+      const rg = refs.get(sha);
+      rg.onsuccess = () => {
+        const prev = rg.result as RefCountRecord | undefined;
+        refs.put({ sha256: sha, count: (prev?.count ?? 0) + 1 });
+      };
+    };
+
+    const oldGet = chapters.get(record.key);
+    oldGet.onsuccess = () => {
+      const old = oldGet.result as ReadyChapterRecord | undefined;
+      chapters.put(record);
+      // 先加后减：同时被新旧版本引用的摘要计数不变；旧版独有的降到 0 后删除
+      for (const sha of new Set(shas)) inc(sha);
+      for (const sha of new Set(old?.shas ?? [])) dec(sha);
+    };
+  });
+}
+
+/** 删除不再被任何章节引用的缓存（引用计数事务已保证只剩孤儿时才调用） */
+export async function pruneUnreferencedNotes(shas: string[]): Promise<number> {
+  if (shas.length === 0) return 0;
+  const refs = (await listRefCounts()).map((r) => r.sha256);
+  const keep = new Set(refs);
+  const toDelete = shas.filter((s) => !keep.has(s));
+  if (toDelete.length > 0) await deleteNotes(toDelete);
+  return toDelete.length;
+}
+
+export async function listReadyChapters(bookId?: string): Promise<ReadyChapterRecord[]> {
+  const all = (await tx('readyChapters', 'readonly', (s) => s.getAll())) as ReadyChapterRecord[];
+  return all.filter((r) => (bookId ? r.bookId === bookId : true)).sort((a, b) => a.chapterPara - b.chapterPara);
+}
+
+export async function getReadyChapter(key: string): Promise<ReadyChapterRecord | undefined> {
+  return tx('readyChapters', 'readonly', (s) => s.get(key)) as Promise<ReadyChapterRecord | undefined>;
+}
+
+export async function saveNote(note: StoredNote): Promise<void> {
+  await tx('noteCache', 'readwrite', (s) => s.put(note));
+}
+
+export async function getNote(sha: string): Promise<StoredNote | undefined> {
+  return tx('noteCache', 'readonly', (s) => s.get(sha)) as Promise<StoredNote | undefined>;
+}
+
+export async function listNotes(): Promise<StoredNote[]> {
+  return (await tx('noteCache', 'readonly', (s) => s.getAll())) as StoredNote[];
+}
+
+/** 删除指定摘要的缓存内容；调用方须确保引用计数为 0 */
+export async function deleteNotes(shas: string[]): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction('noteCache', 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error ?? new Error('删除注释缓存失败'));
+    const s = t.objectStore('noteCache');
+    for (const sha of shas) s.delete(sha);
+  });
+}
+
+export async function listRefCounts(): Promise<RefCountRecord[]> {
+  return (await tx('refCounts', 'readonly', (s) => s.getAll())) as RefCountRecord[];
+}
+
+export async function saveAnnotationConfig(config: AnnotationConfig): Promise<void> {
+  await tx('annotationConfig', 'readwrite', (s) => s.put(config));
+}
+
+export async function getAnnotationConfig(): Promise<AnnotationConfig | undefined> {
+  return tx('annotationConfig', 'readonly', (s) => s.get('annotation')) as Promise<AnnotationConfig | undefined>;
+}
+
+/** 清空注释缓存（仅测试/重置用；引用计数与章节一并清除） */
+export async function clearAnnotationData(): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction(['noteCache', 'readyChapters', 'refCounts'], 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error ?? new Error('清空注释数据失败'));
+    t.objectStore('noteCache').clear();
+    t.objectStore('readyChapters').clear();
+    t.objectStore('refCounts').clear();
+  });
 }
 
 // ---------------------------------------------------------------- settings

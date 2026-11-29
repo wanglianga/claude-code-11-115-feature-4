@@ -2,6 +2,7 @@
  * 图书 JSON 校验与索引：稳定段落号 → 下标，章划分。
  */
 
+import type { BookAnnotations } from '../annotations/types';
 import type { BookJson, BookParagraph } from '../types';
 import { buildChapters, type ChapterInfo } from './layout';
 
@@ -46,7 +47,34 @@ export function validateBookJson(raw: unknown): BookJson {
     }
     return { title: q.title, para: q.para };
   });
-  return { id: o.id, title: o.title, edition: o.edition, paragraphs, toc };
+  let annotations: BookAnnotations | undefined;
+  if (o.annotations !== undefined) {
+    if (typeof o.annotations !== 'object' || o.annotations === null) {
+      throw new Error('annotations 必须是对象');
+    }
+    const a = o.annotations as Record<string, unknown>;
+    if (typeof a.sourceId !== 'string' || !a.sourceId) throw new Error('annotations 缺少 sourceId');
+    if (a.sourceVersion !== undefined && (typeof a.sourceVersion !== 'string' || !a.sourceVersion)) {
+      throw new Error('annotations.sourceVersion 必须是非空字符串');
+    }
+    if (!Array.isArray(a.chapters)) throw new Error('annotations.chapters 必须是数组');
+    const chSeen = new Set<number>();
+    const chapters = (a.chapters as unknown[]).map((c, i) => {
+      if (typeof c !== 'object' || c === null) throw new Error(`注释清单第 ${i} 章不是对象`);
+      const q = c as Record<string, unknown>;
+      if (typeof q.para !== 'number' || !seen.has(q.para)) {
+        throw new Error(`注释清单第 ${i} 章指向的段落号 ${String(q.para)} 不存在`);
+      }
+      if (chSeen.has(q.para)) throw new Error(`注释清单中段落号 ${q.para} 的章重复`);
+      chSeen.add(q.para);
+      if (!Array.isArray(q.noteIds) || q.noteIds.some((x) => typeof x !== 'string' || !x)) {
+        throw new Error(`注释清单第 ${i} 章的 noteIds 必须是非空字符串数组`);
+      }
+      return { para: q.para, noteIds: q.noteIds as string[] };
+    });
+    annotations = { sourceId: a.sourceId, sourceVersion: a.sourceVersion as string | undefined, chapters };
+  }
+  return { id: o.id, title: o.title, edition: o.edition, paragraphs, toc, annotations };
 }
 
 export function buildBookModel(book: BookJson): BookModel {

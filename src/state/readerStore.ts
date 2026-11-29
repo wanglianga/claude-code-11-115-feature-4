@@ -22,6 +22,7 @@ import { CanvasMeasurer, type Measurer } from '../engine/measure';
 import { LayoutSession, findLineForAnchor, pageOfLine } from '../engine/layout';
 import { codePointLength, excerptAround } from '../engine/grapheme';
 import * as db from '../db/database';
+import { annotationStore } from './annotationStore';
 
 export interface Notice {
   id: number;
@@ -195,6 +196,14 @@ export class ReaderStore {
     this.updateProgress();
     this.persistPosition();
     await this.refreshBooksMeta();
+    // 关联注释：把本书的清单与章标题接给注释层（不联网，来源为本地模拟器）
+    // 浏览器中让模拟器按教学时钟真实等待（30ms 启动 + 每 100B 1ms），便于观察
+    annotationStore.realTime = typeof document !== 'undefined';
+    annotationStore.titleResolver = (para) => {
+      const c = this.model?.chapters.find((x) => x.startPara === para);
+      return c ? c.title : `段落 ${para} 起`;
+    };
+    await annotationStore.bindBook(book.id, book.edition, book.annotations);
     this.invalidateLayout();
     this.setHighlight(anchor);
     this.commit();
@@ -606,6 +615,18 @@ export class ReaderStore {
   /** 当前内容区尺寸 px */
   viewportSize() {
     return { ...this.viewport };
+  }
+
+  /** 某段所在的章信息（注释面板显示准备范围用） */
+  chapterAtPara(para: number) {
+    const idx = this.model?.chapterOfPara.get(para);
+    if (idx === undefined) return null;
+    return this.model!.chapters[idx];
+  }
+
+  /** 当前书版（注释准备固定书版用） */
+  currentEdition(): string | null {
+    return this.state.book?.edition ?? null;
   }
 
   /** 段落是否存在（书签定位检查） */

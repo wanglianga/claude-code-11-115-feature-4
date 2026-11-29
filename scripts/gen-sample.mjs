@@ -76,7 +76,21 @@ const toc = [
   { title: '第四章 窗口与回退', para: 20 },
 ];
 
-const v1 = { id: 'demo-shan-hai', title: '山海散记（示例）', edition: 'v1', paragraphs, toc };
+// 关联注释清单：各章正文直接引用的注号（来源为本地模拟器 local-notes-demo）
+// 第一章引 n1（递归到 n2→n3→n4，共 4 条）；第二章引 n5 与 n1（与第一章共用 n1）；
+// 第三章也引 n5（与第二章共用）；第四章引 n10。
+const annotations = {
+  sourceId: 'local-notes-demo',
+  sourceVersion: '2026-11-a',
+  chapters: [
+    { para: 3, noteIds: ['n1'] },
+    { para: 7, noteIds: ['n5', 'n1'] },
+    { para: 12, noteIds: ['n5'] },
+    { para: 20, noteIds: ['n10'] },
+  ],
+};
+
+const v1 = { id: 'demo-shan-hai', title: '山海散记（示例）', edition: 'v1', paragraphs, toc, annotations };
 
 // v2：删除第 15 段（书签定位测试），微调一段文字，版本号升级
 const paragraphsV2 = paragraphs

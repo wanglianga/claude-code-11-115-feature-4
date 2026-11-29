@@ -59,6 +59,13 @@ export function TopBar({
           导入
         </button>
         <button
+          className={drawer === 'annotations' ? 'active' : ''}
+          onClick={() => onToggle('annotations')}
+          title="准备关联注释以便离线阅读"
+        >
+          注释
+        </button>
+        <button
           className={s.inspectMode ? 'active' : ''}
           onClick={() => store.toggleInspect()}
           title="行/页与原文对照检查"

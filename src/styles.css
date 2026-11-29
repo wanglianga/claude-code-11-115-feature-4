@@ -481,3 +481,244 @@ pre.raw {
 .notice.warn {
   background: var(--warn);
 }
+
+/* ---------------- 关联注释 ---------------- */
+.note-strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 720px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f0e7da;
+  font-size: 12px;
+  color: var(--accent);
+}
+.note-chip {
+  border-radius: 10px;
+  padding: 2px 10px;
+  background: #fff;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  cursor: pointer;
+}
+.note-chip:disabled {
+  opacity: 0.5;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.anno-section {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.anno-row {
+  margin-bottom: 6px;
+}
+.anno-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.anno-row label.checkbox {
+  justify-content: flex-start;
+}
+.anno-row select,
+.anno-row input[type='number'] {
+  font: inherit;
+  padding: 2px 4px;
+}
+.anno-row input[type='number'] {
+  width: 100px;
+}
+.anno-quota {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.anno-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.anno-chapter {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.anno-chapter-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.anno-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.6;
+}
+.anno-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.tag.ok {
+  background: #d9ecd7;
+  color: #3c7a35;
+}
+.anno-run {
+  border-top: 1px dashed var(--line);
+  margin-top: 12px;
+  padding-top: 8px;
+}
+table.anno-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  margin-top: 6px;
+}
+table.anno-table th,
+table.anno-table td {
+  border: 1px solid var(--line);
+  padding: 2px 4px;
+  text-align: left;
+}
+table.anno-table tr.bad td {
+  background: #f6dcd6;
+  color: var(--warn);
+}
+.anno-failures,
+.anno-capacity {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #f6dcd6;
+  color: var(--warn);
+  font-size: 12px;
+}
+.anno-capacity button {
+  margin-left: 6px;
+}
+.anno-failures ul,
+.anno-capacity ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* 注释浮层 */
+.note-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(40, 32, 22, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+}
+.note-window {
+  width: min(640px, 90vw);
+  max-height: 80vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
+}
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.note-title {
+  font-weight: 700;
+}
+.note-sha {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+}
+.note-head .spacer {
+  flex: 1;
+}
+.note-path {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.note-crumb {
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #eee7db;
+}
+.note-crumb.cur {
+  background: var(--accent);
+  color: #fff;
+}
+.note-cycle {
+  background: #fdf3d7;
+  color: #8a6d1a;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.note-error {
+  background: #f6dcd6;
+  color: var(--warn);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.note-origin {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.note-body {
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.note-ref {
+  border: none;
+  background: #f0e7da;
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 0 6px;
+  margin: 0 2px;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.note-refs {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.note-log {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.note-log ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

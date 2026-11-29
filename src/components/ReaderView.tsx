@@ -4,6 +4,7 @@ import { store } from '../state/readerStore';
 import { PagedView } from './PagedView';
 import { ContinuousView } from './ContinuousView';
 import { PreparingView } from './PreparingView';
+import { NoteEntryStrip } from './NoteEntryStrip';
 
 /** 页脚高度（分页模式下为页码行预留，与 styles.css 中 .page-footer 对应） */
 export const FOOTER_H = 34;
@@ -36,6 +37,7 @@ export function ReaderView() {
         </div>
       )}
       {!s.fontsReady && <div className="fonts-banner">字体加载中，当前布局为暂定版，就绪后将自动重排…</div>}
+      <NoteEntryStrip />
       <div className="reader-body" ref={ref}>
         {continuous ? (
           <ContinuousView />

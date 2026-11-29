@@ -139,5 +139,36 @@
       "title": "第四章 窗口与回退",
       "para": 20
     }
-  ]
+  ],
+  "annotations": {
+    "sourceId": "local-notes-demo",
+    "sourceVersion": "2026-11-a",
+    "chapters": [
+      {
+        "para": 3,
+        "noteIds": [
+          "n1"
+        ]
+      },
+      {
+        "para": 7,
+        "noteIds": [
+          "n5",
+          "n1"
+        ]
+      },
+      {
+        "para": 12,
+        "noteIds": [
+          "n5"
+        ]
+      },
+      {
+        "para": 20,
+        "noteIds": [
+          "n10"
+        ]
+      }
+    ]
+  }
 }
